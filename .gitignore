@@ -1,0 +1,7 @@
+# Nunca subir claves ni videos
+.env
+*.env
+*.mp4
+*.mkv
+*.mov
+__pycache__/

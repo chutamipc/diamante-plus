@@ -1,0 +1,37 @@
+# Diamante+ (analizador de partidas de Valorant)
+
+Creado: 2026-12-14
+
+## Objetivo
+Analizar las partidas competitivas de Daniel (Riot ID: God Velita#ECU, Diamante)
+y decirle en que mejorar, con metricas y un resumen diario en una pagina publica de GitHub Pages.
+
+## Decisiones tomadas (2026-12-14)
+- Nombre: Diamante+ (carpeta Diamante_Plus).
+- Envio MANUAL: al terminar de jugar, un programa en la PC manda las grabaciones a la Pi. Nada de consultar en bucle.
+- Pagina publica en GitHub Pages: aceptado.
+- Analisis de video con Gemini (propuesta de Daniel). Las metricas exactas salen de datos de la partida, no del video.
+- PC: Windows 10.
+- Disco NVMe: lo resuelve Daniel antes de terminar el proyecto.
+
+## Arquitectura propuesta (pendiente de aprobar)
+PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide stats, Gemini analiza) -> genera HTML -> push a GitHub Pages.
+
+## Pendientes
+- Aprobar arquitectura.
+- API key Gemini (proyecto FREE) guardada en ~/.config/diamante_plus/.env (chmod 600). 2026-12-14 pruebas OK con gemini-3.5-flash-lite (2.5-flash ya no se da a cuentas nuevas; 3.5-flash tambien responde). Video 10 s 720p = ~680 tokens -> partida 40 min ~ 160k tokens (estimado). Conto mal numeros del video (confirma: numeros exactos NO de Gemini). Falta HenrikDev.
+- Graba con NVIDIA (ShadowPlay/App), no OBS. GitHub: chutamipc.
+
+## Gemini gratis y video (investigado 2026-12-14)
+- Modelos OK con key Free: gemini-3.5-flash-lite (principal), gemini-3.1-flash-lite, gemini-3-flash-preview. 3.5-flash y 3.8-flash dieron 503 (saturados, no confirmado si son gratis). 3.1-pro y gemini-4-neon: 429 (sin cuota gratis). 2.5-*: no disponibles para cuentas nuevas.
+- Limites diarios del nivel Free: NO verificados (aistudio.google.com/rate-limit pide login; Daniel debe mirarlos).
+- File API: max 2 GB por archivo en Free. Video a 1 FPS: ~100 tokens/s (resolucion baja) o ~300 (alta). Partida 40 min ~ 240k tokens.
+- Modo "agentic" (3.5 flash lite, 3.8 flash): hasta 88% menos tokens en videos largos.
+- Se puede recortar intervalo y fps (0-24] en la peticion; solo se cobran los tokens del recorte.
+- Plan propuesto: la PC achica el video con NVENC al terminar (720p) y lo manda a la Pi; la Pi recorta los ~10 s antes de cada muerte (tiempos desde HenrikDev) y manda solo esos clips a Gemini.
+
+## Decision 2026-12-14: la Pi recorta y prioriza
+- Daniel configura bien NVIDIA para que el video llegue liviano (sin re-codificar en PC).
+- La Pi corta con ffmpeg "-c copy" (sin re-codificar, rapido) los momentos clave y los ordena por prioridad; solo esos clips van a Gemini.
+- Momentos clave salen de los datos de la partida (HenrikDev): primeras muertes, muertes, clutch perdidos, rondas perdidas. Tope de clips por partida.
+- Tras procesar, borrar el video original (disco limitado).
