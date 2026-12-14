@@ -38,7 +38,7 @@ PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide s
 - Tras procesar, borrar el video original (disco limitado).
 
 ## Fuente de estadisticas (decidido 2026-12-14): HenrikDev API
-- Gana HenrikDev Basic: gratis, key al instante (Discord -> #get-a-key -> "VALORANT (Basic Key)"), ~30 req/min.
+- Gana HenrikDev Basic: PROBADA OK 2026-12-14 (key en .env como HENRIK_API_KEY, 30 req/min). Region latam, plataforma pc. Una prueba completa gasta ~11 del limite. Rango actual: Diamond 1, 83 RR.
 - /valorant/v4/match/{affinity}/{match_id}: kills con time_in_match_in_ms y time_in_round_in_ms, posiciones, rondas, economia. Sirve para cortar clips.
 - /valorant/v4/matches/{affinity}/{platform}/{name}/{tag} para buscar la ultima partida; mmr-history para rango.
 - API oficial Riot descartada: no aprueba apps de uso personal y no hay personal keys para Valorant.
