@@ -60,5 +60,6 @@ PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide s
 - Dia = de 04:00 a 04:00 hora Ecuador. Pagina en espanol.
 - Meta: RADIANTE y competir profesionalmente (Daniel). La pagina mide el progreso hacia eso.
 - Pagina publica pero con LOGIN de su cuenta Google principal, como chutamipc/rutina (Firebase Auth + Firestore). Los datos NO van en el repo publico: van en Firestore con reglas que solo dejan leer a su cuenta.
-- Clips: TODAS las muertes. Guardar en la Pi + coleccion de los clips mas importantes alojada fuera de GitHub (por definir: Google Drive propuesto).
+- Clips: TODAS las muertes. Guardar en la Pi + coleccion de los mas importantes en Google Drive de Daniel (100 GB).
+- Firebase: MISMO proyecto que la rutina. Reglas por UID (no poner el correo en el repo publico).
 - Sin avisos: Daniel entra a la pagina.
