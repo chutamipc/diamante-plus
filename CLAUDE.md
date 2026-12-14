@@ -42,6 +42,7 @@ PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide s
 - Conector GitHub de Claude OK (token via ~/.bashrc con gh auth token).
 - diamante/metricas.py: K/D/A, ADR, HS%, KAST, FK/FD, trades (5 s), multikills, clutch, ataque/defensa, vs promedio del lobby. Probado con partida Haven (ADR 210 coincide sumando damage_events).
 
+- PASO 2 HECHO: diamante/tendencias.py -> datos/resumen.json (periodos hoy/ultimo dia/7/30/total, agentes, mapas, serie diaria + RR, causas de muerte, mapa de calor 30 d, alertas por reglas).
 - PASO 1 HECHO: datos/diamante.db con 160 partidas competitivas (2022-10-15 a 2026-12-13), 2528 muertes, 20 registros de rango. Importar nuevas: .venv/bin/python -m diamante.importar
 
 ## Herramientas Claude (2026-12-14)
