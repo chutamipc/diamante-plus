@@ -37,6 +37,10 @@ PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide s
 - Momentos clave salen de los datos de la partida (HenrikDev): primeras muertes, muertes, clutch perdidos, rondas perdidas. Tope de clips por partida.
 - Tras procesar, borrar el video original (disco limitado).
 
+## Avance 2026-12-14
+- Conector GitHub de Claude OK (token via ~/.bashrc con gh auth token).
+- diamante/metricas.py: K/D/A, ADR, HS%, KAST, FK/FD, trades (5 s), multikills, clutch, ataque/defensa, vs promedio del lobby. Probado con partida Haven (ADR 210 coincide sumando damage_events).
+
 ## Investigacion completa: notas/investigacion_2026-12-14.md
 
 ## Fuente de estadisticas (decidido 2026-12-14): HenrikDev API
