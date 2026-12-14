@@ -36,3 +36,10 @@ PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide s
 - La Pi corta con ffmpeg "-c copy" (sin re-codificar, rapido) los momentos clave y los ordena por prioridad; solo esos clips van a Gemini.
 - Momentos clave salen de los datos de la partida (HenrikDev): primeras muertes, muertes, clutch perdidos, rondas perdidas. Tope de clips por partida.
 - Tras procesar, borrar el video original (disco limitado).
+
+## Fuente de estadisticas (decidido 2026-12-14): HenrikDev API
+- Gana HenrikDev Basic: gratis, key al instante (Discord -> #get-a-key -> "VALORANT (Basic Key)"), ~30 req/min.
+- /valorant/v4/match/{affinity}/{match_id}: kills con time_in_match_in_ms y time_in_round_in_ms, posiciones, rondas, economia. Sirve para cortar clips.
+- /valorant/v4/matches/{affinity}/{platform}/{name}/{tag} para buscar la ultima partida; mmr-history para rango.
+- API oficial Riot descartada: no aprueba apps de uso personal y no hay personal keys para Valorant.
+- Respaldo: API local del cliente Riot desde la PC (no oficial).
