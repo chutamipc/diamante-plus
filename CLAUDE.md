@@ -13,6 +13,7 @@ y decirle en que mejorar, con metricas y un resumen diario en una pagina publica
 - Analisis de video con Gemini (propuesta de Daniel). Las metricas exactas salen de datos de la partida, no del video.
 - PC: Windows 10.
 - Disco NVMe: lo resuelve Daniel antes de terminar el proyecto.
+- SIN Docker (2026-12-14): Python directo con venv propio + servicio systemd. Docker quedo apagado en la Pi.
 
 ## Arquitectura propuesta (pendiente de aprobar)
 PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide stats, Gemini analiza) -> genera HTML -> push a GitHub Pages.
