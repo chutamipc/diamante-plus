@@ -7,3 +7,4 @@
 __pycache__/
 henrik_*.json
 diamante_api_local_*.json
+.venv/
