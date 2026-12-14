@@ -53,3 +53,12 @@ PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide s
 - /valorant/v4/matches/{affinity}/{platform}/{name}/{tag} para buscar la ultima partida; mmr-history para rango.
 - API oficial Riot descartada: no aprueba apps de uso personal y no hay personal keys para Valorant.
 - Respaldo: API local del cliente Riot desde la PC (no oficial).
+
+## Decisiones de datos y pagina (2026-12-14)
+- BD: SQLite local (WAL + synchronous=FULL). Copia de seguridad: se define al final del proyecto.
+- Solo partidas COMPETITIVAS. Importar todo el historial disponible en HenrikDev.
+- Dia = de 04:00 a 04:00 hora Ecuador. Pagina en espanol.
+- Meta: RADIANTE y competir profesionalmente (Daniel). La pagina mide el progreso hacia eso.
+- Pagina publica pero con LOGIN de su cuenta Google principal, como chutamipc/rutina (Firebase Auth + Firestore). Los datos NO van en el repo publico: van en Firestore con reglas que solo dejan leer a su cuenta.
+- Clips: TODAS las muertes. Guardar en la Pi + coleccion de los clips mas importantes alojada fuera de GitHub (por definir: Google Drive propuesto).
+- Sin avisos: Daniel entra a la pagina.
