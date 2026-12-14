@@ -17,3 +17,11 @@
 - Media resolution: https://ai.google.dev/gemini-api/docs/media-resolution (video low/medium 70 tok/frame, high 280)
 - Repo referencia OCR killfeed: https://github.com/WRDeadman10/valorant-video-kill-tracker
 - NVIDIA App graba por defecto en %USERPROFILE%\Videos\<juego>. Grabar H.264 (no HEVC/AV1) para cortes faciles.
+
+## Analisis de rol duelista (2026-12-14, 160 partidas; 30 dias = 17)
+- Muertes con companero a <=15 m: 49% (30 d); de esas sin venganza: 75% (30 d) vs 67% historico -> el equipo no refragea (respalda a Daniel).
+- Muertes solo (>15 m del companero mas cerca): 51% -> la otra mitad es entrar sin apoyo cerca.
+- Rondas con su primera kill ganadas: 52% (30 d) vs 70% historico -> el equipo no convierte sus entradas.
+- Rondas con su primera muerte ganadas: 24% (30 d). Duelos de entrada ganados 53%. Sobrevive 22% de rondas.
+- Iso > Reyna: entrada 53% vs 49%, WR 58% vs 42%, mas habilidades por ronda (2.2 vs 1.8).
+- Supuestos NO verificados: coordenadas en cm (100 = 1 m); umbral de 15 m es arbitrario; "cerca" no implica linea de vision.
