@@ -42,6 +42,9 @@ PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide s
 - Conector GitHub de Claude OK (token via ~/.bashrc con gh auth token).
 - diamante/metricas.py: K/D/A, ADR, HS%, KAST, FK/FD, trades (5 s), multikills, clutch, ataque/defensa, vs promedio del lobby. Probado con partida Haven (ADR 210 coincide sumando damage_events).
 
+## Herramientas Claude (2026-12-14)
+- pyright (revisar tipos en Python), playwright (probar y capturar la pagina en Chromium), security-guidance (avisar si se filtra una key), frontend-design + dataviz + ux-ui-audit (pagina bonita y accesible).
+
 ## Investigacion completa: notas/investigacion_2026-12-14.md
 
 ## Fuente de estadisticas (decidido 2026-12-14): HenrikDev API
