@@ -37,6 +37,8 @@ PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide s
 - Momentos clave salen de los datos de la partida (HenrikDev): primeras muertes, muertes, clutch perdidos, rondas perdidas. Tope de clips por partida.
 - Tras procesar, borrar el video original (disco limitado).
 
+## Investigacion completa: notas/investigacion_2026-12-14.md
+
 ## Fuente de estadisticas (decidido 2026-12-14): HenrikDev API
 - Gana HenrikDev Basic: PROBADA OK 2026-12-14 (key en .env como HENRIK_API_KEY, 30 req/min). Region latam, plataforma pc. Una prueba completa gasta ~11 del limite. Rango actual: Diamond 1, 83 RR.
 - /valorant/v4/match/{affinity}/{match_id}: kills con time_in_match_in_ms y time_in_round_in_ms, posiciones, rondas, economia. Sirve para cortar clips.
