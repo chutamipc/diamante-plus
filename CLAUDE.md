@@ -20,7 +20,8 @@ PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide s
 ## Pendientes
 - Aprobar arquitectura.
 - API key Gemini (proyecto FREE) guardada en ~/.config/diamante_plus/.env (chmod 600). 2026-12-14 pruebas OK con gemini-3.5-flash-lite (2.5-flash ya no se da a cuentas nuevas; 3.5-flash tambien responde). Video 10 s 720p = ~680 tokens -> partida 40 min ~ 160k tokens (estimado). Conto mal numeros del video (confirma: numeros exactos NO de Gemini). Falta HenrikDev.
-- Graba con NVIDIA (ShadowPlay/App), no OBS. GitHub: chutamipc.
+- Graba con NVIDIA (ShadowPlay/App), no OBS.
+- GitHub: chutamipc, gh logueado + llave SSH diamante-plus-rpi5 (2026-12-14). Repo publico: github.com/chutamipc/diamante-plus. Commits con email noreply.
 
 ## Gemini gratis y video (investigado 2026-12-14)
 - Modelos OK con key Free: gemini-3.5-flash-lite (principal), gemini-3.1-flash-lite, gemini-3-flash-preview. 3.5-flash y 3.8-flash dieron 503 (saturados, no confirmado si son gratis). 3.1-pro y gemini-4-neon: 429 (sin cuota gratis). 2.5-*: no disponibles para cuentas nuevas.
