@@ -45,6 +45,8 @@ PC (NVIDIA graba) -> app "Enviar" -> Pi (recibe, reduce video con ffmpeg, pide s
 - PASO 2 HECHO: diamante/tendencias.py -> datos/resumen.json (periodos hoy/ultimo dia/7/30/total, agentes, mapas, serie diaria + RR, causas de muerte, mapa de calor 30 d, alertas por reglas).
 - PASO 1 HECHO: datos/diamante.db con 160 partidas competitivas (2022-10-15 a 2026-12-13), 2528 muertes, 20 registros de rango. Importar nuevas: .venv/bin/python -m diamante.importar
 
+- PERCENTILES (2026-12-15, verificados): datos/percentiles_2026-12-15.json. Vs duelistas Diamante/Ascendente (n=236), 365 d: ACS p35, ADR p39, KPR p36, FKPR p36, FDPR p58, KAST p40, HS p56, APR p75. Incluye partidas con agentes no duelistas (sesgo).
+
 ## Herramientas Claude (2026-12-14)
 - pyright (revisar tipos en Python), playwright (probar y capturar la pagina en Chromium), security-guidance (avisar si se filtra una key), frontend-design + dataviz + ux-ui-audit (pagina bonita y accesible).
 
