@@ -58,7 +58,7 @@ gemini_max_clips_dia = 60      # tope propio por dia (el limite real del nivel g
 gemini_horas_reintento_429 = 3
 
 # --- Publicacion ---
-firebase_proyecto = "rutina-9572d"
+firebase_proyecto = "diamante-plus"
 firestore_coleccion = "diamante"
 drive_remoto = "diamante_drive"            # nombre del remoto de rclone (lo autoriza Daniel)
 drive_carpeta = "Diamante+"

@@ -5,12 +5,12 @@ export const claves = ["meta", "resumen", "partidas", "clips", "coach", "percent
 
 const firebaseVersion = "10.14.1";
 const firebaseConfig = {
-  apiKey: "AIzaSyAkWGXnn5rVfgLlDEd1EL9IhSHar93OHfw",
-  authDomain: "rutina-9572d.firebaseapp.com",
-  projectId: "rutina-9572d",
-  storageBucket: "rutina-9572d.firebasestorage.app",
-  messagingSenderId: "38953618508",
-  appId: "1:38953618508:web:0f00dc48c18fab278538e9",
+  apiKey: "AIzaSyDE_RjOpcGaqMJ439e1OdQ9qisNfSVfKso",
+  authDomain: "diamante-plus.firebaseapp.com",
+  projectId: "diamante-plus",
+  storageBucket: "diamante-plus.firebasestorage.app",
+  messagingSenderId: "183737136709",
+  appId: "1:183737136709:web:979dd2d7d356374e2e152c",
 };
 const coleccion = "diamante";
 

@@ -101,7 +101,7 @@ Documento tecnico (publico: NO poner datos personales, estadisticas ni claves).
 `python -m diamante.procesar entrada | video <ruta> | cola | publicar | importar | limpiar | estado`
 
 ### Pagina (docs/)
-- Firebase JS SDK 10.14.1 desde gstatic (mismo proyecto que la rutina). Lee `diamante/<clave>` y hace `JSON.parse(json)`.
+- Firebase JS SDK 10.14.1 desde gstatic (proyecto propio diamante-plus). Lee `diamante/<clave>` y hace `JSON.parse(json)`.
 - Vista previa local: en `localhost` con `?local=1` lee `./_local/<clave>.json` (carpeta ignorada por git).
 
 ## Forma de los documentos exportados (exportar.py -> Firestore -> pagina)
