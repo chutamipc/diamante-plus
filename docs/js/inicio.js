@@ -1,8 +1,8 @@
 // Diamante+ - arranque: vista previa local o Firebase (login con Google -> Firestore)
 
-import { esLocal, cargarLocal, iniciarFirebase, alCambiarSesion, entrar, salir, cargarFirestore } from "./datos.js";
-import { dibujarTodo } from "./vistas.js";
-import { h } from "./util.js";
+import { esLocal, cargarLocal, iniciarFirebase, alCambiarSesion, entrar, salir, cargarFirestore } from "./datos.js?v=111";
+import { dibujarTodo } from "./vistas.js?v=111";
+import { h } from "./util.js?v=111";
 
 const $ = (id) => document.getElementById(id);
 

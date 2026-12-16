@@ -1,8 +1,8 @@
 // Diamante+ - dibuja cada seccion de la pagina a partir de los documentos (ver DISENO.md)
 
-import { h, rangoEs, fechaCorta, haceCuanto, num, pct, erroresEs } from "./util.js";
-import { graficaLinea, filaPercentil, mostrarTooltip, ocultarTooltip, miniLinea, barras } from "./graficas.js";
-import { mapas, rangos, agentes } from "./catalogo.js";
+import { h, rangoEs, fechaCorta, haceCuanto, num, pct, erroresEs } from "./util.js?v=111";
+import { graficaLinea, filaPercentil, mostrarTooltip, ocultarTooltip, miniLinea, barras } from "./graficas.js?v=111";
+import { mapas, rangos, agentes } from "./catalogo.js?v=111";
 
 const escalera = ["Diamond 1", "Diamond 2", "Diamond 3", "Ascendant 1", "Ascendant 2", "Ascendant 3",
   "Immortal 1", "Immortal 2", "Immortal 3", "Radiant"];
@@ -553,15 +553,21 @@ export function pie(el, d, alSalir) {
 }
 
 export function dibujarTodo(d, alSalir) {
-  barraRango(document.getElementById("barra-rango"), d);
-  inicio(document.getElementById("v-inicio"), d);
-  antes(document.getElementById("antes"), d);
-  coach(document.getElementById("coach"), d);
-  muertes(document.getElementById("muertes"), d);
-  tendencias(document.getElementById("tendencias"), d);
-  percentiles(document.getElementById("percentiles"), d);
-  agentesMapas(document.getElementById("agentes-mapas"), d);
-  calor(document.getElementById("calor"), d);
-  historial(document.getElementById("historial"), d);
-  pie(document.getElementById("pie"), d, alSalir);
+  // Cada seccion por separado: si una falla (o falta su contenedor), las demas se muestran igual
+  const partes = [
+    ["barra-rango", (el) => barraRango(el, d)], ["v-inicio", (el) => inicio(el, d)],
+    ["antes", (el) => antes(el, d)], ["coach", (el) => coach(el, d)], ["muertes", (el) => muertes(el, d)],
+    ["tendencias", (el) => tendencias(el, d)], ["percentiles", (el) => percentiles(el, d)],
+    ["agentes-mapas", (el) => agentesMapas(el, d)], ["calor", (el) => calor(el, d)],
+    ["historial", (el) => historial(el, d)], ["pie", (el) => pie(el, d, alSalir)],
+  ];
+  for (const [id, dibujar] of partes) {
+    const el = document.getElementById(id);
+    if (!el) { console.warn(`Falta el contenedor #${id} (¿página en caché?)`); continue; }
+    try { dibujar(el); }
+    catch (e) {
+      console.error(`Error dibujando #${id}:`, e);
+      el.replaceChildren(h("div", { class: "vacio" }, "No se pudo mostrar esta sección. Recarga la página (Ctrl+F5)."));
+    }
+  }
 }

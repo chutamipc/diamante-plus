@@ -1,7 +1,7 @@
 // Diamante+ - graficas SVG livianas: linea con cruz y tooltip, barras de percentil
 // Reglas: un eje por grafica, linea de 2px, rejilla discreta, etiqueta directa del ultimo valor, tabla accesible.
 
-import { h } from "./util.js";
+import { h } from "./util.js?v=111";
 
 const ns = "http://www.w3.org/2000/svg";
 function s(tag, attrs = {}) {
