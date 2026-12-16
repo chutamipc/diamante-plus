@@ -1,0 +1,15 @@
+# Diamante+ - procesa lo que haya en la carpeta de entrada y termina (lo activa diamante-entrada.path)
+[Unit]
+Description=Diamante+ procesa videos recibidos
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=admin
+Group=admin
+WorkingDirectory=/home/admin/Desktop/Diamante_Plus
+ExecStart=/home/admin/Desktop/Diamante_Plus/.venv/bin/python -m diamante.procesar entrada
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=4h

@@ -1,0 +1,399 @@
+// Diamante+ - dibuja cada seccion de la pagina a partir de los documentos (ver DISENO.md)
+
+import { h, rangoEs, fechaCorta, haceCuanto, num, pct, erroresEs } from "./util.js";
+import { graficaLinea, filaPercentil, mostrarTooltip, ocultarTooltip } from "./graficas.js";
+import { mapas, rangos, agentes } from "./catalogo.js";
+
+const escalera = ["Diamond 1", "Diamond 2", "Diamond 3", "Ascendant 1", "Ascendant 2", "Ascendant 3",
+  "Immortal 1", "Immortal 2", "Immortal 3", "Radiant"];
+const corto = (r) => r === "Radiant" ? "R" : r.replace("Diamond ", "D").replace("Ascendant ", "A").replace("Immortal ", "I");
+
+function titulo(id, texto, bajada) {
+  return [h("h2", { id: `t-${id}` }, texto), bajada ? h("p", { class: "bajada" }, bajada) : null];
+}
+function poner(el, ...hijos) { el.replaceChildren(...hijos.flat().filter((x) => x !== null && x !== undefined && x !== false)); }
+function vacio(...hijos) { return h("div", { class: "vacio" }, ...hijos); }
+function cifra(valor, nombre, comparacion, clase) {
+  return h("div", { class: "cifra" }, h("div", { class: "valor" }, valor), h("div", { class: "nombre" }, nombre),
+    comparacion ? h("div", { class: `comparacion ${clase || ""}` }, comparacion) : null);
+}
+function chips(opciones, activa, alElegir) {
+  const cont = h("div", { class: "chips", role: "group" });
+  for (const [valor, texto] of opciones) {
+    const b = h("button", { type: "button", class: "chip", "aria-pressed": String(valor === activa) }, texto);
+    b.addEventListener("click", () => {
+      cont.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true");
+      alElegir(valor);
+    });
+    cont.append(b);
+  }
+  return cont;
+}
+
+// ---------- Cabecera con escalera de rangos ----------
+export function cabecera(el, d) {
+  const meta = d.meta || {};
+  const [nombre, tag] = String(meta.jugador || "Jugador#").split("#");
+  const actual = meta.rango_actual || (d.resumen && d.resumen.rango && d.resumen.rango.actual && d.resumen.rango.actual.rango);
+  const rr = meta.rr_actual;
+  const picoTxt = d.tracker && d.tracker.rango && d.tracker.rango.pico ? String(d.tracker.rango.pico) : "";
+  const pico = escalera.find((r) => picoTxt.startsWith(r)) || null;
+  const iActual = escalera.indexOf(actual);
+  const iPico = escalera.indexOf(pico);
+
+  const sub = h("p", { class: "jugador-sub" });
+  sub.append(h("b", {}, rangoEs(actual)), rr !== null && rr !== undefined ? ` con ${rr} RR. ` : ". ");
+  if (iActual >= 0) {
+    const faltan = escalera.length - 1 - iActual;
+    sub.append(`Te faltan ${faltan} rangos para Radiante`);
+    if (iPico > iActual) sub.append(` y ${iPico - iActual} para volver a tu pico (${rangoEs(pico)})`);
+    sub.append(".");
+  }
+
+  const lista = h("ol", {});
+  escalera.forEach((r, i) => {
+    const clases = ["peldano"];
+    if (iActual >= 0 && i < iActual) clases.push("hecho");
+    if (i === iActual) clases.push("actual");
+    if (i === iPico) clases.push("pico");
+    if (r === "Radiant") clases.push("meta");
+    const info = rangos[r] || {};
+    const li = h("li", { class: clases.join(" "), title: rangoEs(r) + (i === iPico ? " (tu pico)" : "") },
+      info.icono ? h("img", { src: info.icono, alt: "" }) : null, h("span", { class: "largo" }, rangoEs(r)), h("span", { class: "corto" }, corto(r)));
+    if (i === iActual && rr !== null && rr !== undefined) li.append(h("div", { class: "rr", style: `width:${Math.max(0, Math.min(100, rr))}%` }));
+    lista.append(li);
+  });
+
+  poner(el, 
+    h("div", { class: "jugador" }, h("h1", {}, nombre), h("span", { class: "tag" }, `#${tag || ""}`)),
+    sub,
+    h("div", { class: "escalera", "aria-label": "Escalera de rangos de Diamante 1 a Radiante" }, lista,
+      h("p", { class: "escalera-leyenda" },
+        h("span", {}, h("i", { class: "l-actual" }), "Ahora (barra blanca = RR)"),
+        pico ? h("span", {}, h("i", { class: "l-pico" }), `Tu pico: ${rangoEs(pico)}`) : null,
+        h("span", {}, h("i", { class: "l-meta" }), "Meta: Radiante"),
+        meta.actualizado ? h("span", {}, `Actualizado ${haceCuanto(meta.actualizado)}`) : null)),
+  );
+}
+
+// ---------- Antes de jugar ----------
+export function antes(el, d) {
+  const n = d.nota;
+  if (!n || !n.haz) { poner(el, ...titulo("antes", "Antes de jugar"), vacio("Todavía no hay nota.")); return; }
+  const [frase, ...resto] = String(n.clave || "").split(". ");
+  const bloque = (clase, tituloTxt, items) => h("div", { class: clase }, h("h3", {}, tituloTxt),
+    h("ul", { class: "regla" }, ...items.map((x) => h("li", {}, h("b", {}, x.titulo), x.detalle ? h("small", {}, x.detalle) : null))));
+  poner(el, 
+    ...titulo("antes", "Antes de jugar"),
+    h("details", { class: "plegable", open: true },
+      h("summary", {}, "Mostrar u ocultar"),
+      h("p", { class: "nota-clave" }, frase + (resto.length ? "." : ""), resto.length ? h("small", {}, resto.join(". ")) : null),
+      h("div", { class: "reglas" }, bloque("si", "Haz esto", n.haz), bloque("no", "No hagas esto", n.no_hagas)),
+      h("h3", {}, "Metas por partida"),
+      h("div", { class: "metas" }, ...(n.metas || []).map((m) => h("div", { class: "meta-caja" }, h("strong", {}, m.valor), h("span", {}, m.texto))))));
+}
+
+// ---------- Ultimo dia jugado ----------
+export function hoy(el, d) {
+  const r = d.resumen || {};
+  const per = r.periodos || {};
+  const dia = per.ultimo_dia_jugado || {};
+  const ref = per["30_dias"] && per["30_dias"].partidas ? per["30_dias"] : per.total || {};
+  if (!dia.partidas) { poner(el, ...titulo("hoy", "Último día jugado"), vacio("Sin partidas todavía.")); return; }
+  const serie = r.serie_diaria || [];
+  const ultimo = serie.find((s) => s.dia === r.ultimo_dia_jugado) || {};
+  const comp = (v, base, unidad = "", mejorAlto = true) => {
+    if (v === null || v === undefined || base === null || base === undefined) return [null, ""];
+    const dif = v - base;
+    const bueno = mejorAlto ? dif >= 0 : dif <= 0;
+    return [`${dif >= 0 ? "+" : ""}${dif.toFixed(1)}${unidad} vs tus 30 días`, bueno ? "sube" : "baja"];
+  };
+  const [cAdr, kAdr] = comp(dia.adr, ref.adr);
+  const [cHs, kHs] = comp(dia.hs_pct, ref.hs_pct, " pts");
+  const [cKast, kKast] = comp(dia.kast_pct, ref.kast_pct, " pts");
+  const rr = ultimo.cambio_rr;
+  const ia = d.resumen_ia && d.resumen_ia.texto && d.resumen_ia.dia === r.ultimo_dia_jugado ? d.resumen_ia : null;
+  poner(el, 
+    ...titulo("hoy", `Último día: ${fechaCorta(r.ultimo_dia_jugado)}`, "Comparado con tu promedio de los últimos 30 días."),
+    h("div", { class: "cifras seis" },
+      cifra(`${dia.ganadas || 0}-${dia.perdidas || 0}`, `Partidas (${dia.partidas})`),
+      cifra(rr === null || rr === undefined ? "—" : `${rr > 0 ? "+" : ""}${rr}`, "RR del día", null),
+      cifra(num(dia.adr, 0), "ADR", cAdr, kAdr),
+      cifra(pct(dia.hs_pct), "Headshots", cHs, kHs),
+      cifra(pct(dia.kast_pct, 0), "KAST", cKast, kKast),
+      cifra(num(dia.kd, 2), "K/D", null)),
+    ia ? h("div", { class: "texto-ia" }, h("span", { class: "autor" }, `Resumen del coach (IA, ${ia.modelo})`), ia.texto)
+      : h("p", { class: "nota-pie" }, "El resumen escrito del coach aparece cuando la Pi procesa las partidas del día."),
+    (r.alertas || []).length ? h("ul", { class: "alertas" }, ...r.alertas.map((a) => h("li", {}, a.texto))) : null,
+  );
+}
+
+// ---------- Tendencias ----------
+export function tendencias(el, d) {
+  const r = d.resumen || {};
+  const serie = r.serie_diaria || [];
+  const total = (r.periodos || {}).total || {};
+  const cont = h("div", { class: "graficas" });
+  const dibujar = (periodo) => {
+    let datos = serie;
+    if (periodo !== "todo") {
+      const dias = periodo === "7" ? 7 : 30;
+      const desde = new Date(new Date(r.dia_actual + "T12:00:00").getTime() - (dias - 1) * 864e5).toISOString().slice(0, 10);
+      datos = serie.filter((s) => s.dia >= desde);
+    }
+    const extra = (s) => `${s.partidas} partida${s.partidas === 1 ? "" : "s"}, ${s.ganadas} ganada${s.ganadas === 1 ? "" : "s"}`;
+    const pts = (campo) => datos.map((s) => ({ x: fechaCorta(s.dia), y: s[campo], extra: extra(s) }));
+    const wr = datos.map((s) => ({ x: fechaCorta(s.dia), y: s.partidas ? (100 * s.ganadas) / s.partidas : null, extra: extra(s) }));
+    cont.replaceChildren(
+      graficaLinea({ titulo: "ADR", puntos: pts("adr"), formato: (v) => v.toFixed(0), referencia: total.adr, refTexto: "promedio" }),
+      graficaLinea({ titulo: "Headshots %", puntos: pts("hs_pct"), referencia: total.hs_pct, refTexto: "promedio" }),
+      graficaLinea({ titulo: "KAST %", puntos: pts("kast_pct"), formato: (v) => v.toFixed(0), referencia: total.kast_pct, refTexto: "promedio" }),
+      graficaLinea({ titulo: "% de victorias del día", puntos: wr, formato: (v) => v.toFixed(0), referencia: 50, refTexto: "", limites: [0, 100] }),
+    );
+  };
+  poner(el, ...titulo("tendencias", "Tendencias", "Un punto por día jugado. Toca la gráfica para ver el detalle; la línea punteada es tu promedio histórico."),
+    chips([["7", "7 días"], ["30", "30 días"], ["todo", "Todo"]], "30", dibujar), cont);
+  dibujar("30");
+}
+
+// ---------- Percentiles ----------
+export function percentiles(el, d) {
+  const p = d.percentiles || {};
+  const tablas = p.tablas || [];
+  if (!tablas.length) { poner(el, ...titulo("percentiles", "Percentiles"), vacio("Sin datos de percentiles.")); return; }
+  const pobs = [...new Set(tablas.map((t) => t.poblacion))];
+  const nombrePob = (x) => x.startsWith("(d)") ? "Duelistas Diamante y Ascendente" : x.startsWith("(c)") ? "Diamante y Ascendente" : x.startsWith("(b)") ? "Rivales del último año" : "Todos tus rivales";
+  const ordenadas = pobs.slice().sort((a, b) => (b.startsWith("(d)") - a.startsWith("(d)")));
+  const lista = h("div", { class: "percentiles" });
+  const nota = h("p", { class: "nota-pie" });
+  let pob = ordenadas[0], periodo = 0;
+  const descr = { ACS: "puntaje por ronda", ADR: "daño por ronda", KPR: "kills por ronda", DPR: "muertes por ronda (menos es mejor)",
+    APR: "asistencias por ronda", "HS%": "headshots", "KAST%": "rondas con aporte", FKPR: "primeras kills por ronda", FDPR: "primeras muertes (menos es mejor)" };
+  const dibujar = () => {
+    const delPob = tablas.filter((t) => t.poblacion === pob);
+    const t = delPob[Math.min(periodo, delPob.length - 1)];
+    lista.replaceChildren(...t.metricas.map((m) => {
+      const clave = m.metrica.split(" ")[0];
+      return filaPercentil({ nombre: clave, detalle: descr[clave] || "", percentil: m.percentil,
+        valor: `tú ${m.valor_jugador} / med. ${m.mediana_poblacion}` });
+    }));
+    nota.textContent = `Contra ${t.n_poblacion} jugadores-partida (${nombrePob(pob).toLowerCase()}); tus números: ${t.periodo_jugador}. La raya gris es la mediana: a la derecha estás mejor que la mitad.`;
+  };
+  poner(el, ...titulo("percentiles", "Percentiles", "Qué tan bien juegas comparado con los demás jugadores de tus propias partidas. 70 = mejor que el 70%."),
+    chips(ordenadas.map((x) => [x, nombrePob(x)]), pob, (v) => { pob = v; dibujar(); }),
+    chips([[0, "Último año"], [1, "Últimos 30 días"]], 0, (v) => { periodo = v; dibujar(); }),
+    lista, nota,
+    (p.referencias_meta || []).length ? h("details", { class: "plegable" }, h("summary", {}, "Referencias: promedio de Ascendente e Inmortal"),
+      h("ul", { class: "alertas" }, ...p.referencias_meta.map((x) => h("li", {}, x)))) : null);
+  dibujar();
+}
+
+// ---------- Coach ----------
+export function coach(el, d) {
+  const c = d.coach || {};
+  if (!c.fortalezas) { poner(el, ...titulo("coach", "Coach"), vacio("Todavía no hay informe del coach.")); return; }
+  const tarjetas = (clase, items, campos) => h("ul", { class: `tarjetas ${clase}` }, ...items.map((x) =>
+    h("li", {}, h("strong", {}, x.titulo), ...campos.map(([k, etq]) => x[k] ? h("p", {}, etq ? h("b", {}, etq + " ") : null, x[k]) : null))));
+  poner(el, 
+    ...titulo("coach", "Coach", `Informe del ${fechaCorta(c.fecha)} con todas tus partidas guardadas. Cada punto lleva su dato.`),
+    h("div", { class: "coach" },
+      h("div", {}, h("h3", {}, "Lo que haces muy bien"), tarjetas("verde-borde", c.fortalezas || [], [["dato", ""], ["por_que_importa", "Por qué importa:"]])),
+      h("div", {}, h("h3", {}, "Lo que hay que corregir"), tarjetas("rojo-borde", c.debilidades || [], [["dato", ""], ["causa_probable", "Causa probable:"], ["consejo", "Qué hacer:"]]))),
+    h("h3", {}, "Patrones que no se ven a simple vista"),
+    tarjetas("azul-borde", c.patrones_ocultos || [], [["dato", ""], ["que_hacer", "Qué hacer:"]]),
+    h("h3", {}, "Plan de 4 semanas"),
+    h("ol", { class: "plan" }, ...(c.plan_4_semanas || []).map((s) => h("li", {}, h("strong", {}, s.foco),
+      h("ul", {}, ...(s.ejercicios || []).map((e) => h("li", {}, e))), h("p", {}, "Cómo medir: ", s.como_medir)))),
+    (c.limitaciones || []).length ? h("details", { class: "plegable" }, h("summary", {}, "Límites de este análisis"),
+      h("ul", { class: "alertas" }, ...c.limitaciones.map((x) => h("li", {}, x)))) : null);
+}
+
+// ---------- Muertes analizadas ----------
+export function muertes(el, d) {
+  const datos = d.clips || {};
+  const clips = (datos.clips || []).filter((c) => c.tipo === "muerte");
+  const jugadas = (datos.clips || []).filter((c) => c.tipo === "jugada");
+  const base = titulo("muertes", "Muertes analizadas", "Cada muerte de tus videos, revisada por Gemini con los datos exactos de la partida.");
+  if (!clips.length && !jugadas.length) {
+    poner(el, ...base, vacio(h("strong", {}, "Todavía no hay videos analizados. "),
+      "Graba una partida completa con NVIDIA y envíala con Diamante+ Enviar: aquí aparecerá cada muerte con su error y qué hacer distinto."));
+    return;
+  }
+  const errores = datos.errores_frecuentes || [];
+  const maxN = Math.max(1, ...errores.map((e) => e.n));
+  const frec = errores.length ? h("div", { class: "errores-frec" }, h("h3", {}, "Tus errores más repetidos"),
+    ...errores.slice(0, 6).map((e) => h("div", { class: "barra-error" }, h("span", {}, erroresEs[e.error_principal] || e.error_principal),
+      h("div", { class: "pista" }, h("div", { class: "relleno", style: `width:${(100 * e.n) / maxN}%` })), h("span", { class: "n" }, e.n)))) : null;
+
+  const partidas = [...new Map(clips.concat(jugadas).map((c) => [c.match_id, c])).values()];
+  const selector = h("select", { class: "selector", "aria-label": "Elegir partida" },
+    h("option", { value: "" }, "Todas las partidas"),
+    ...partidas.map((c) => h("option", { value: c.match_id }, `${fechaCorta(c.dia_local)} · ${c.mapa} · ${c.agente}`)));
+  const lista = h("div", { class: "clips" });
+  const tarjeta = (c) => {
+    const a = c.analisis;
+    const cab = h("div", { class: "clip-cab" });
+    if (c.ejemplo) cab.append(h("span", { class: "etiqueta ejemplo" }, "Ejemplo"));
+    if (c.tipo === "jugada") cab.append(h("span", { class: "etiqueta no" }, "Buena jugada"));
+    if (a && a.clip_valido) {
+      cab.append(h("span", { class: "etiqueta error" }, erroresEs[a.error_principal] || a.error_principal));
+      cab.append(h("span", { class: `etiqueta ${a.evitable}` }, a.evitable === "si" ? "Evitable" : a.evitable === "no" ? "No evitable" : "Dudoso"));
+    } else if (a && !a.clip_valido) {
+      cab.append(h("span", { class: "etiqueta dudoso" }, "Clip sin la muerte (revisar alineación)"));
+    } else if (c.tipo === "muerte") {
+      cab.append(h("span", { class: "etiqueta dudoso" }, "Análisis pendiente"));
+    }
+    const cuerpo = [h("h4", {}, c.descripcion || `Ronda ${c.ronda}`)];
+    if (a && a.clip_valido) {
+      cuerpo.push(h("p", {}, a.que_paso), h("p", {}, h("b", {}, "Por qué: "), a.explicacion), h("p", {}, h("b", {}, "Qué hacer: "), a.consejo));
+    }
+    const acciones = h("div", { class: "acciones" },
+      h("span", {}, `${fechaCorta(c.dia_local)}, ${c.mapa}, ${c.agente}`),
+      a && a.momento_clave ? h("span", {}, `Momento clave ${a.momento_clave}`) : null,
+      a && a.confianza !== null && a.confianza !== undefined ? h("span", {}, `Confianza ${Math.round(a.confianza * 100)}%`) : null,
+      c.drive_url ? h("a", { href: c.drive_url, target: "_blank", rel: "noopener" }, "Ver clip en Drive") : null);
+    return h("article", { class: "clip" }, cab, ...cuerpo, acciones);
+  };
+  const dibujar = () => {
+    const filtro = selector.value;
+    const ver = clips.concat(jugadas).filter((c) => !filtro || c.match_id === filtro)
+      .sort((x, y) => (y.dia_local || "").localeCompare(x.dia_local || "") || (y.prioridad || 0) - (x.prioridad || 0));
+    lista.replaceChildren(...ver.slice(0, 40).map(tarjeta));
+  };
+  selector.addEventListener("change", dibujar);
+  poner(el, ...base, frec, selector, lista);
+  dibujar();
+}
+
+// ---------- Agentes y mapas ----------
+function tablaCombinada({ filas30, filasTotal, tracker, tituloCol, icono }) {
+  const nombres = [...new Set([...(tracker || []).map((t) => t[0]), ...filasTotal.map((f) => f.nombre)])];
+  const tr = Object.fromEntries((tracker || []).map((t) => [t[0], t]));
+  const t30 = Object.fromEntries(filas30.map((f) => [f.nombre, f]));
+  const tTot = Object.fromEntries(filasTotal.map((f) => [f.nombre, f]));
+  nombres.sort((a, b) => ((tr[b] || [])[1] || 0) - ((tr[a] || [])[1] || 0) || ((tTot[b] || {}).partidas || 0) - ((tTot[a] || {}).partidas || 0));
+  const celdaWr = (f) => f ? h("td", {}, pct(f.winrate, 0), f.partidas < 5 ? h("span", { class: "poca" }, ` (${f.partidas})`) : ` (${f.partidas})`) : h("td", {}, "—");
+  return h("div", { class: "tabla-env" }, h("table", {},
+    h("thead", {},
+      h("tr", { class: "grupo" }, h("th", {}, ""), h("th", { colspan: "2" }, "Tracker (toda tu historia)"), h("th", { colspan: "2" }, "Diamante+ 30 días"), h("th", {}, "Diamante+ total")),
+      h("tr", {}, h("th", {}, tituloCol), h("th", {}, "% vic. (partidas)"), h("th", {}, "ACS / ADR"), h("th", {}, "% vic. (partidas)"), h("th", {}, "ADR"), h("th", {}, "% vic. (partidas)"))),
+    h("tbody", {}, ...nombres.map((n) => {
+      const t = tr[n];
+      const ic = icono ? icono(n) : null;
+      return h("tr", {},
+        h("td", {}, h("span", { class: "ag" }, ic ? h("img", { src: ic, alt: "" }) : null, n)),
+        t ? h("td", {}, pct(t[2], 1), ` (${t[1]})`) : h("td", {}, "—"),
+        t ? h("td", {}, t.length > 5 ? `${num(t[5], 0)} / ${num(t[4], 0)}` : "—") : h("td", {}, "—"),
+        celdaWr(t30[n]), h("td", {}, t30[n] ? num(t30[n].adr, 0) : "—"), celdaWr(tTot[n]));
+    }))));
+}
+
+export function agentesMapas(el, d) {
+  const r = d.resumen || {};
+  const tk = d.tracker || {};
+  const mapasTracker = (tk.mapas || []).map((m) => [m[0], m[2], m[1]]);   // [nombre, partidas, wr]
+  poner(el, 
+    ...titulo("agentes-mapas", "Agentes y mapas", "Tracker cuenta toda tu historia (miles de partidas); Diamante+ solo las que guarda HenrikDev. Entre paréntesis, cuántas partidas: con menos de 5 no saques conclusiones."),
+    h("h3", {}, "Agentes"),
+    tablaCombinada({ filas30: (r.agentes || {})["30_dias"] || [], filasTotal: (r.agentes || {}).total || [], tracker: tk.agentes, tituloCol: "Agente",
+      icono: (n) => (agentes[n] || {}).icono }),
+    h("h3", {}, "Mapas"),
+    tablaCombinada({ filas30: (r.mapas || {})["30_dias"] || [], filasTotal: (r.mapas || {}).total || [], tracker: mapasTracker, tituloCol: "Mapa" }),
+    tk.fuente ? h("p", { class: "nota-pie" }, `Fuente Tracker: ${tk.fuente}.`) : null);
+}
+
+// ---------- Mapa de calor ----------
+export function calor(el, d) {
+  const puntos = ((d.resumen || {}).mapa_de_calor) || {};
+  const nombres = Object.keys(puntos).filter((n) => mapas[n]).sort((a, b) => puntos[b].length - puntos[a].length);
+  const base = titulo("calor", "Mapa de calor de tus muertes", "Dónde mueres en los últimos 30 días. Sirve para ver zonas donde caes una y otra vez.");
+  if (!nombres.length) { poner(el, ...base, vacio("Sin muertes con posición en los últimos 30 días.")); return; }
+  const marco = h("div", { class: "calor-mapa" });
+  const resumen = h("div", { class: "calor-leyenda" });
+  const dibujar = (nombre) => {
+    const p = mapas[nombre];
+    const img = h("img", { src: p.imagen, alt: `Mapa de ${nombre}` });
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 1000 1000");
+    let ataque = 0, defensa = 0, primeras = 0, fuera = 0;
+    for (const [x, y, lado, primera] of puntos[nombre]) {
+      const u = y * p.xm + p.xs, v = x * p.ym + p.ys;   // formula de la comunidad; ~98.6% de puntos caen dentro
+      if (u < -0.02 || u > 1.02 || v < -0.02 || v > 1.02) { fuera++; continue; }
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", (u * 1000).toFixed(1)); c.setAttribute("cy", (v * 1000).toFixed(1));
+      c.setAttribute("r", primera ? 13 : 9);
+      c.setAttribute("fill", lado === "ataque" ? "var(--serie-2)" : "var(--serie-1)");
+      c.setAttribute("fill-opacity", "0.85");
+      if (primera) { c.setAttribute("stroke", "var(--hueso)"); c.setAttribute("stroke-width", "4"); primeras++; }
+      const texto = `${lado === "ataque" ? "Ataque" : "Defensa"}${primera ? ", primera muerte de la ronda" : ""}`;
+      c.addEventListener("pointerenter", (ev) => mostrarTooltip(ev.clientX, ev.clientY, [document.createTextNode(texto)]));
+      c.addEventListener("pointerdown", (ev) => mostrarTooltip(ev.clientX, ev.clientY, [document.createTextNode(texto)]));
+      c.addEventListener("pointerleave", ocultarTooltip);
+      svg.append(c);
+      if (lado === "ataque") ataque++; else defensa++;
+    }
+    marco.replaceChildren(img, svg);
+    resumen.replaceChildren(
+      h("h3", {}, nombre),
+      h("span", {}, h("i", { class: "l-ataque" }), `Ataque: ${ataque}`),
+      h("span", {}, h("i", { class: "l-defensa" }), `Defensa: ${defensa}`),
+      h("span", {}, h("i", { class: "l-primera" }), `Con borde: primera muerte de la ronda (${primeras})`),
+      h("p", { class: "nota-pie" }, `Posiciones aproximadas (fórmula de la comunidad, No verificado al detalle).${fuera ? ` ${fuera} punto(s) fuera del mapa descartados.` : ""}`));
+  };
+  poner(el, ...base, chips(nombres.map((n) => [n, `${n} (${puntos[n].length})`]), nombres[0], dibujar),
+    h("div", { class: "calor" }, marco, resumen));
+  dibujar(nombres[0]);
+}
+
+// ---------- Historial ----------
+export function historial(el, d) {
+  const lista = ((d.partidas || {}).partidas) || [];
+  if (!lista.length) { poner(el, ...titulo("historial", "Historial"), vacio("Sin partidas.")); return; }
+  const cuerpo = h("tbody", {});
+  let mostradas = 0;
+  const fila = (p) => {
+    const res = p.gano === 1 ? ["v", "Victoria"] : p.gano === 0 ? ["d", "Derrota"] : ["e", "Empate"];
+    return h("tr", {},
+      h("td", {}, fechaCorta(p.dia_local)),
+      h("td", { style: "text-align:left" }, p.mapa),
+      h("td", { style: "text-align:left" }, h("span", { class: "ag" }, (agentes[p.agente] || {}).icono ? h("img", { src: agentes[p.agente].icono, alt: "" }) : null, p.agente)),
+      h("td", { style: "text-align:left" }, h("span", { class: `res ${res[0]}` }, `${res[1]} ${p.marcador}`)),
+      h("td", {}, `${p.kills}/${p.muertes}/${p.asistencias}`),
+      h("td", {}, num(p.acs, 0)), h("td", {}, num(p.adr, 0)), h("td", {}, pct(p.hs_pct, 0)), h("td", {}, pct(p.kast_pct, 0)),
+      h("td", {}, `${p.primeras_kills}/${p.primeras_muertes}`), h("td", {}, p.tiene_video ? "Sí" : ""));
+  };
+  const boton = h("button", { type: "button", class: "boton" }, "Ver 20 más");
+  const mas = () => {
+    lista.slice(mostradas, mostradas + 20).forEach((p) => cuerpo.append(fila(p)));
+    mostradas += 20;
+    boton.hidden = mostradas >= lista.length;
+  };
+  boton.addEventListener("click", mas);
+  poner(el, ...titulo("historial", "Historial de partidas", `${lista.length} partidas competitivas guardadas, la más reciente arriba.`),
+    h("div", { class: "tabla-env" }, h("table", {},
+      h("thead", {}, h("tr", {}, ...["Día", "Mapa", "Agente", "Resultado", "K/D/A", "ACS", "ADR", "HS", "KAST", "1.ª K/M", "Video"].map((x, i) =>
+        h("th", { style: i > 0 && i < 4 ? "text-align:left" : null }, x)))), cuerpo)), boton);
+  mas();
+}
+
+export function pie(el, d, alSalir) {
+  const m = d.meta || {};
+  poner(el, 
+    h("p", {}, `Diamante+ ${m.version || ""}. Datos: HenrikDev API, capturas de tracker.gg y análisis de Gemini. ${m.partidas_total || 0} partidas, ${m.clips_analizados || 0} muertes analizadas.`),
+    alSalir ? h("button", { type: "button", class: "boton", onclick: alSalir }, "Cerrar sesión") : null);
+}
+
+export function dibujarTodo(d, alSalir) {
+  cabecera(document.getElementById("cabecera"), d);
+  antes(document.getElementById("antes"), d);
+  hoy(document.getElementById("hoy"), d);
+  tendencias(document.getElementById("tendencias"), d);
+  percentiles(document.getElementById("percentiles"), d);
+  coach(document.getElementById("coach"), d);
+  muertes(document.getElementById("muertes"), d);
+  agentesMapas(document.getElementById("agentes-mapas"), d);
+  calor(document.getElementById("calor"), d);
+  historial(document.getElementById("historial"), d);
+  pie(document.getElementById("pie"), d, alSalir);
+}

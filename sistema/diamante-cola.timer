@@ -1,0 +1,11 @@
+# Diamante+ - revisa la cola cada 3 horas. Si no hay nada pendiente termina al instante (no consulta APIs).
+[Unit]
+Description=Diamante+ revisa la cola de analisis cada 3 horas
+
+[Timer]
+OnCalendar=*-*-* 00/3:20:00
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

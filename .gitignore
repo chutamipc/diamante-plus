@@ -12,3 +12,9 @@ datos/
 *.db
 *.db-wal
 *.db-shm
+
+# Datos personales: solo en la Pi
+CLAUDE.md
+notas/
+privado/
+docs/_local/

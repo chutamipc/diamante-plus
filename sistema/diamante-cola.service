@@ -1,0 +1,15 @@
+# Diamante+ - analiza clips pendientes (limite diario de Gemini), sube destacados, limpia y publica
+[Unit]
+Description=Diamante+ cola de analisis pendiente
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=admin
+Group=admin
+WorkingDirectory=/home/admin/Desktop/Diamante_Plus
+ExecStart=/home/admin/Desktop/Diamante_Plus/.venv/bin/python -m diamante.procesar cola
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h

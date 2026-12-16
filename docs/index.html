@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1923">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseapp.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://apis.google.com https://*.firebaseapp.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; img-src 'self' data: https://media.valorant-api.com https://*.googleusercontent.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Diamante+</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/estilos.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 30 16 16 30 2 16Z' fill='%23ff4655'/%3E%3Cpath d='M16 9v14M9 16h14' stroke='%23ece8e1' stroke-width='3'/%3E%3C/svg%3E">
+</head>
+<body data-estado="cargando">
+
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<!-- Pantalla de acceso -->
+<section id="pantalla-acceso" class="acceso" hidden>
+  <div class="acceso-caja">
+    <p class="marca">Diamante<span aria-hidden="true">+</span></p>
+    <h1 class="acceso-titulo">Tu análisis de Valorant</h1>
+    <p class="acceso-texto" id="acceso-texto">Entra con tu cuenta de Google para ver tus partidas, tus muertes analizadas y tu plan.</p>
+    <button type="button" class="boton boton-principal" id="boton-entrar">Entrar con Google</button>
+    <div class="acceso-detalle" id="acceso-detalle" hidden></div>
+  </div>
+</section>
+
+<!-- Cargando -->
+<div id="pantalla-carga" class="carga" role="status" aria-live="polite">
+  <span class="carga-rombo" aria-hidden="true"></span>
+  <span id="carga-texto">Cargando tus datos…</span>
+</div>
+
+<!-- Aplicacion -->
+<div id="app" hidden>
+  <header class="cabecera" id="cabecera"></header>
+
+  <nav class="menu" aria-label="Secciones">
+    <ul>
+      <li><a href="#antes">Antes de jugar</a></li>
+      <li><a href="#hoy">Último día</a></li>
+      <li><a href="#tendencias">Tendencias</a></li>
+      <li><a href="#percentiles">Percentiles</a></li>
+      <li><a href="#coach">Coach</a></li>
+      <li><a href="#muertes">Muertes</a></li>
+      <li><a href="#agentes-mapas">Agentes y mapas</a></li>
+      <li><a href="#calor">Mapa de calor</a></li>
+      <li><a href="#historial">Historial</a></li>
+    </ul>
+  </nav>
+
+  <main id="contenido">
+    <section id="antes" class="seccion" aria-labelledby="t-antes"></section>
+    <section id="hoy" class="seccion" aria-labelledby="t-hoy"></section>
+    <section id="tendencias" class="seccion" aria-labelledby="t-tendencias"></section>
+    <section id="percentiles" class="seccion" aria-labelledby="t-percentiles"></section>
+    <section id="coach" class="seccion" aria-labelledby="t-coach"></section>
+    <section id="muertes" class="seccion" aria-labelledby="t-muertes"></section>
+    <section id="agentes-mapas" class="seccion" aria-labelledby="t-agentes-mapas"></section>
+    <section id="calor" class="seccion" aria-labelledby="t-calor"></section>
+    <section id="historial" class="seccion" aria-labelledby="t-historial"></section>
+  </main>
+
+  <footer class="pie" id="pie"></footer>
+</div>
+
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+
+<script type="module" src="js/inicio.js"></script>
+</body>
+</html>

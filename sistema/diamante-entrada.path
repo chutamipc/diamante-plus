@@ -1,0 +1,14 @@
+# Diamante+ - vigila la carpeta de entrada: cuando llega un video (o un historial JSON) arranca el procesamiento.
+# Los .part (copia en curso) no cuentan; la PC renombra el archivo al terminar de enviarlo.
+[Unit]
+Description=Diamante+ vigila videos nuevos en /home/admin/diamante/entrada
+
+[Path]
+PathExistsGlob=/home/admin/diamante/entrada/*.mp4
+PathExistsGlob=/home/admin/diamante/entrada/*.mkv
+PathExistsGlob=/home/admin/diamante/entrada/*.mov
+PathExistsGlob=/home/admin/diamante/entrada/historial/*.json
+Unit=diamante-entrada.service
+
+[Install]
+WantedBy=multi-user.target
