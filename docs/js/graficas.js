@@ -62,7 +62,7 @@ export function graficaLinea({ titulo, puntos, formato = (v) => v.toFixed(1), re
   svg.append(t0, t1);
   if (referencia !== null) {
     svg.append(s("line", { class: "referencia", x1: m.i, x2: W - m.d, y1: py(referencia), y2: py(referencia) }));
-    const rt = s("text", { class: "ref-texto", x: W - m.d, y: py(referencia) - 5, "text-anchor": "end" });
+    const rt = s("text", { class: "ref-texto", x: m.i + 4, y: py(referencia) - 6, "text-anchor": "start" });
     rt.textContent = `${refTexto} ${formato(referencia)}`;
     svg.append(rt);
   }
@@ -137,4 +137,37 @@ export function filaPercentil({ nombre, detalle, percentil, valor }) {
   fila.append(pista);
   fila.append(h("div", { class: "pct" }, p === null ? "—" : `${Math.round(p)}`, h("small", {}, valor)));
   return fila;
+}
+
+// Mini-grafica (sparkline) para las cifras del inicio: solo la forma de la tendencia, sin ejes
+export function miniLinea(valores, { alto = 36 } = {}) {
+  const v = valores.filter((x) => x !== null && x !== undefined && !Number.isNaN(x));
+  const W = 120, H = alto;
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "mini-linea", "aria-hidden": "true", preserveAspectRatio: "none" });
+  if (v.length < 2) return svg;
+  let min = Math.min(...v), max = Math.max(...v);
+  if (min === max) { min -= 1; max += 1; }
+  const px = (i) => 2 + (i / (v.length - 1)) * (W - 6);
+  const py = (x) => 3 + (1 - (x - min) / (max - min)) * (H - 6);
+  const d = v.map((x, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(x).toFixed(1)}`).join(" ");
+  svg.append(s("path", { d: `${d} L${px(v.length - 1)},${H} L${px(0)},${H} Z`, class: "mini-area" }));
+  svg.append(s("path", { d, class: "mini-trazo" }));
+  svg.append(s("circle", { cx: px(v.length - 1), cy: py(v[v.length - 1]), r: 3.2, class: "mini-punto" }));
+  return svg;
+}
+
+// Barras horizontales con etiqueta directa y linea de referencia (ej. 50% de victorias)
+// items: [{nombre, valor, texto, icono?}]  valor en la escala 0..maximo
+export function barras(items, { maximo = 100, referencia = null, refTexto = "" } = {}) {
+  const cont = h("div", { class: "barras" });
+  for (const it of items) {
+    const ancho = Math.max(0, Math.min(100, (100 * it.valor) / maximo));
+    const pista = h("div", { class: "barra-pista" }, h("div", { class: "barra-relleno", style: `width:${ancho}%` }));
+    if (referencia !== null) pista.append(h("div", { class: "barra-ref", style: `left:${(100 * referencia) / maximo}%`, title: refTexto }));
+    cont.append(h("div", { class: "barra-fila" },
+      h("span", { class: "barra-nombre" }, it.icono ? h("img", { src: it.icono, alt: "", width: "22", height: "22" }) : null, it.nombre),
+      pista,
+      h("span", { class: "barra-valor" }, it.texto)));
+  }
+  return cont;
 }

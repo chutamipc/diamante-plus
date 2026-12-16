@@ -35,37 +35,55 @@
   <span id="carga-texto">Cargando tus datos…</span>
 </div>
 
-<!-- Aplicacion -->
+<!-- Aplicacion: una vista por seccion (navegacion con #inicio, #coach, ...) -->
 <div id="app" hidden>
-  <header class="cabecera" id="cabecera"></header>
-
-  <nav class="menu" aria-label="Secciones">
-    <ul>
-      <li><a href="#antes">Antes de jugar</a></li>
-      <li><a href="#hoy">Último día</a></li>
-      <li><a href="#tendencias">Tendencias</a></li>
-      <li><a href="#percentiles">Percentiles</a></li>
-      <li><a href="#coach">Coach</a></li>
-      <li><a href="#muertes">Muertes</a></li>
-      <li><a href="#agentes-mapas">Agentes y mapas</a></li>
-      <li><a href="#calor">Mapa de calor</a></li>
-      <li><a href="#historial">Historial</a></li>
-    </ul>
-  </nav>
+  <header class="barra">
+    <div class="barra-in">
+      <a class="marca-mini" href="#inicio" aria-label="Diamante+, ir al inicio">Diamante<span aria-hidden="true">+</span></a>
+      <nav class="pestanas" aria-label="Secciones">
+        <a href="#inicio" data-vista="inicio">Inicio</a>
+        <a href="#coach" data-vista="coach">Coach</a>
+        <a href="#muertes" data-vista="muertes">Muertes</a>
+        <a href="#stats" data-vista="stats">Stats</a>
+        <a href="#mapa" data-vista="mapa">Mapa</a>
+        <a href="#historial" data-vista="historial">Historial</a>
+      </nav>
+      <div class="barra-rango" id="barra-rango"></div>
+    </div>
+  </header>
 
   <main id="contenido">
-    <section id="antes" class="seccion" aria-labelledby="t-antes"></section>
-    <section id="hoy" class="seccion" aria-labelledby="t-hoy"></section>
-    <section id="tendencias" class="seccion" aria-labelledby="t-tendencias"></section>
-    <section id="percentiles" class="seccion" aria-labelledby="t-percentiles"></section>
-    <section id="coach" class="seccion" aria-labelledby="t-coach"></section>
-    <section id="muertes" class="seccion" aria-labelledby="t-muertes"></section>
-    <section id="agentes-mapas" class="seccion" aria-labelledby="t-agentes-mapas"></section>
-    <section id="calor" class="seccion" aria-labelledby="t-calor"></section>
-    <section id="historial" class="seccion" aria-labelledby="t-historial"></section>
+    <section class="vista" id="v-inicio" data-vista="inicio" aria-label="Inicio"></section>
+    <section class="vista" id="v-coach" data-vista="coach" aria-label="Coach" hidden>
+      <div id="antes" class="bloque"></div>
+      <div id="coach" class="bloque"></div>
+    </section>
+    <section class="vista" id="v-muertes" data-vista="muertes" aria-label="Muertes analizadas" hidden>
+      <div id="muertes" class="bloque"></div>
+    </section>
+    <section class="vista" id="v-stats" data-vista="stats" aria-label="Estadísticas" hidden>
+      <div id="tendencias" class="bloque"></div>
+      <div id="percentiles" class="bloque"></div>
+      <div id="agentes-mapas" class="bloque"></div>
+    </section>
+    <section class="vista" id="v-mapa" data-vista="mapa" aria-label="Mapa de calor" hidden>
+      <div id="calor" class="bloque"></div>
+    </section>
+    <section class="vista" id="v-historial" data-vista="historial" aria-label="Historial" hidden>
+      <div id="historial" class="bloque"></div>
+    </section>
   </main>
 
   <footer class="pie" id="pie"></footer>
+
+  <nav class="tabbar" aria-label="Secciones">
+    <a href="#inicio" data-vista="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3Z"/></svg><span>Inicio</span></a>
+    <a href="#coach" data-vista="coach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5Zm-8 20a8 8 0 0 1 16 0Z"/></svg><span>Coach</span></a>
+    <a href="#muertes" data-vista="muertes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8v5l2 2v4h3v-3h2v3h2v-3h2v3h3v-4l2-2v-5a8 8 0 0 0-8-8Zm-3 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg><span>Muertes</span></a>
+    <a href="#stats" data-vista="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10h4v11Zm6 0V3h4v18Zm6 0v-7h4v7Z"/></svg><span>Stats</span></a>
+    <a href="#mapa" data-vista="mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 3 5v16l6-2 6 2 6-2V3l-6 2Zm0 2.2 6 2v11.6l-6-2Z"/></svg><span>Mapa</span></a>
+    <a href="#historial" data-vista="historial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.64 2.64A9 9 0 0 0 12 3Zm-1 4v6l5 3 1-1.6-4-2.4V7Z"/></svg><span>Historial</span></a>
+  </nav>
 </div>
 
 <div class="tooltip" id="tooltip" role="tooltip" hidden></div>

@@ -1,7 +1,7 @@
 // Diamante+ - dibuja cada seccion de la pagina a partir de los documentos (ver DISENO.md)
 
 import { h, rangoEs, fechaCorta, haceCuanto, num, pct, erroresEs } from "./util.js";
-import { graficaLinea, filaPercentil, mostrarTooltip, ocultarTooltip } from "./graficas.js";
+import { graficaLinea, filaPercentil, mostrarTooltip, ocultarTooltip, miniLinea, barras } from "./graficas.js";
 import { mapas, rangos, agentes } from "./catalogo.js";
 
 const escalera = ["Diamond 1", "Diamond 2", "Diamond 3", "Ascendant 1", "Ascendant 2", "Ascendant 3",
@@ -394,6 +394,157 @@ export function historial(el, d) {
   mas();
 }
 
+// ---------- Barra superior: rango actual ----------
+export function barraRango(el, d) {
+  const m = d.meta || {};
+  const info = rangos[m.rango_actual] || {};
+  poner(el, info.icono ? h("img", { src: info.icono, alt: "", width: "24", height: "24" }) : null,
+    h("span", {}, h("b", {}, rangoEs(m.rango_actual)), m.rr_actual !== null && m.rr_actual !== undefined ? ` ${m.rr_actual} RR` : ""));
+}
+
+// ---------- Inicio: tablero con lo mas util ----------
+function tarjeta(clases, tituloTxt, enlace, ...hijos) {
+  return h("article", { class: `tarjeta ${clases}` },
+    tituloTxt || enlace ? h("header", { class: "tarjeta-cab" }, tituloTxt ? h("h3", {}, tituloTxt) : null,
+      enlace ? h("a", { href: enlace[0], class: "ver" }, enlace[1]) : null) : null,
+    ...hijos);
+}
+
+function kpi(nombre, valor, delta, sparkValores, mejorAlto = true, unidad = "") {
+  let comp = null;
+  if (delta !== null && delta !== undefined && !Number.isNaN(delta)) {
+    const bueno = mejorAlto ? delta >= 0 : delta <= 0;
+    const flecha = delta >= 0 ? "▲" : "▼";
+    comp = h("span", { class: `delta ${bueno ? "sube" : "baja"}` }, `${flecha} ${Math.abs(delta).toFixed(Math.abs(delta) < 1 ? 2 : 1)}${unidad}`, h("small", {}, " vs tu historial"));
+  }
+  return h("article", { class: "tarjeta kpi" },
+    h("span", { class: "kpi-nombre" }, nombre),
+    h("strong", { class: "kpi-valor" }, valor),
+    comp, sparkValores ? miniLinea(sparkValores) : null);
+}
+
+export function inicio(el, d) {
+  const r = d.resumen || {};
+  const per = r.periodos || {};
+  const p30 = per["30_dias"] && per["30_dias"].partidas ? per["30_dias"] : per.total || {};
+  const tot = per.total || {};
+  const serie = (r.serie_diaria || []).slice(-20);
+  const dif = (a, b) => (a === null || a === undefined || b === null || b === undefined ? null : a - b);
+  const wr = serie.map((s) => (s.partidas ? (100 * s.ganadas) / s.partidas : null));
+  const elo = ((r.rango || {}).historial || []).map((x) => x.elo);
+  const meta = d.meta || {};
+
+  // Fila 1: jugador y escalera
+  const hero = h("section", { class: "tarjeta hero c12" });
+  cabecera(hero, d);
+
+  // Fila 2: cifras clave (30 dias contra el historial)
+  const kpis = h("section", { class: "kpis c12", "aria-label": "Cifras de los últimos 30 días" },
+    kpi("Rango", `${meta.rr_actual ?? "—"} RR`, null, elo),
+    kpi("Victorias 30 d", pct(p30.winrate, 0), dif(p30.winrate, tot.winrate), wr, true, " pts"),
+    kpi("K/D 30 d", num(p30.kd, 2), dif(p30.kd, tot.kd), serie.map((s) => s.kd)),
+    kpi("ADR 30 d", num(p30.adr, 0), dif(p30.adr, tot.adr), serie.map((s) => s.adr)),
+    kpi("Headshots 30 d", pct(p30.hs_pct), dif(p30.hs_pct, tot.hs_pct), serie.map((s) => s.hs_pct), true, " pts"),
+    kpi("KAST 30 d", pct(p30.kast_pct, 0), dif(p30.kast_pct, tot.kast_pct), serie.map((s) => s.kast_pct), true, " pts"));
+
+  // Fila 3: ultimo dia, foco del coach, antes de jugar
+  const dia = per.ultimo_dia_jugado || {};
+  const ultimo = (r.serie_diaria || []).find((s) => s.dia === r.ultimo_dia_jugado) || {};
+  const rr = ultimo.cambio_rr;
+  const cardDia = tarjeta("c4 dia", `Último día · ${fechaCorta(r.ultimo_dia_jugado)}`, ["#stats", "Ver tendencias"],
+    h("div", { class: "dia-marcador" },
+      h("strong", { class: dia.ganadas >= dia.perdidas ? "v" : "d" }, `${dia.ganadas || 0}-${dia.perdidas || 0}`),
+      h("span", { class: `rr ${rr > 0 ? "sube" : rr < 0 ? "baja" : ""}` }, rr === null || rr === undefined ? "" : `${rr > 0 ? "+" : ""}${rr} RR`)),
+    h("dl", { class: "mini-cifras" },
+      h("div", {}, h("dt", {}, "ADR"), h("dd", {}, num(dia.adr, 0))),
+      h("div", {}, h("dt", {}, "HS"), h("dd", {}, pct(dia.hs_pct, 0))),
+      h("div", {}, h("dt", {}, "K/D"), h("dd", {}, num(dia.kd, 2)))),
+    h("ul", { class: "dia-partidas" }, ...((d.partidas || {}).partidas || []).filter((p) => p.dia_local === r.ultimo_dia_jugado).slice(0, 5).map((p) =>
+      h("li", {}, h("span", {}, p.mapa), h("span", { class: "dia-ag" }, p.agente),
+        h("span", { class: `u-res ${p.gano === 1 ? "v" : p.gano === 0 ? "d" : "e"}` }, p.marcador)))),
+    d.resumen_ia && d.resumen_ia.texto && d.resumen_ia.dia === r.ultimo_dia_jugado
+      ? h("p", { class: "dia-ia" }, d.resumen_ia.texto.split("\n").find((x) => x.trim()) || "") : null);
+
+  const deb = ((d.coach || {}).debilidades || [])[0];
+  const cardFoco = tarjeta("c4 foco", "Tu foco hoy", ["#coach", "Ver coach"],
+    deb ? h("p", { class: "foco-titulo" }, deb.titulo) : h("p", {}, "Sin informe del coach todavía."),
+    deb ? h("p", { class: "foco-accion" }, deb.consejo) : null,
+    ((d.coach || {}).debilidades || []).length > 1 ? h("div", { class: "foco-tambien" }, h("span", {}, "También trabaja"),
+      h("ul", {}, ...((d.coach || {}).debilidades || []).slice(1, 4).map((x) => h("li", {}, x.titulo)))) : null);
+
+  const n = d.nota || {};
+  const cardAntes = tarjeta("c4 antes", "Antes de jugar", ["#coach", "Ver todo"],
+    h("ul", { class: "chequeo" },
+      ...(n.haz || []).slice(0, 3).map((x) => h("li", { class: "si" }, x.titulo.split(".")[0])),
+      ...(n.no_hagas || []).slice(0, 2).map((x) => h("li", { class: "no" }, x.titulo.split(".")[0]))));
+
+  // Fila 4: grafica grande + percentiles
+  const grafica = graficaLinea({ titulo: "ADR en tus últimos 20 días jugados", puntos: serie.map((s) => ({ x: fechaCorta(s.dia), y: s.adr,
+    extra: `${s.partidas} partida${s.partidas === 1 ? "" : "s"}, ${s.ganadas} ganada${s.ganadas === 1 ? "" : "s"}` })),
+    formato: (x) => x.toFixed(0), referencia: tot.adr, refTexto: "tu promedio" });
+  const cardGrafica = tarjeta("c8 grafica-grande", null, null, grafica);
+
+  const tablas = (d.percentiles || {}).tablas || [];
+  const tDuel = tablas.find((t) => t.poblacion.startsWith("(d)")) || tablas[0];
+  const clavesP = ["ACS", "ADR", "KPR", "DPR", "APR", "HS%", "KAST%", "FKPR", "FDPR"];
+  const cardPct = tarjeta("c4", "Contra duelistas de tu rango", ["#stats", "Ver percentiles"],
+    tDuel ? barras(tDuel.metricas.filter((m) => clavesP.includes(m.metrica.split(" ")[0])).map((m) => ({
+      nombre: m.metrica.split(" ")[0], valor: m.percentil ?? 0, texto: m.percentil === null ? "—" : `p${Math.round(m.percentil)}` })),
+      { maximo: 100, referencia: 50, refTexto: "mediana" }) : h("p", {}, "Sin percentiles."),
+    h("p", { class: "nota-pie" }, "Barra = mejor que ese % de jugadores. Raya = mediana."));
+
+  // Fila 5: agentes y mapas (historia completa de Tracker si existe)
+  const tk = d.tracker || {};
+  const ag = (tk.agentes || []).slice().sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const cardAg = tarjeta("c6", "Tus 8 agentes más jugados", ["#stats", "Ver tabla"],
+    ag.length ? barras(ag.map((a) => ({ nombre: a[0], icono: (agentes[a[0]] || {}).icono, valor: a[2], texto: `${Math.round(a[2])}% (${a[1]})` })),
+      { maximo: 100, referencia: 50, refTexto: "50%" })
+      : barras(((r.agentes || {}).total || []).slice(0, 6).map((a) => ({ nombre: a.nombre, icono: (agentes[a.nombre] || {}).icono, valor: a.winrate, texto: `${Math.round(a.winrate)}% (${a.partidas})` })), { referencia: 50 }));
+  const mp = (tk.mapas || []).slice().sort((a, b) => b[2] - a[2]).slice(0, 8).sort((a, b) => b[1] - a[1]);
+  const cardMp = tarjeta("c6", "Tus 8 mapas más jugados", ["#stats", "Ver tabla"],
+    barras(mp.map((m) => ({ nombre: m[0], valor: m[1], texto: `${Math.round(m[1])}% (${m[2]})` })), { maximo: 100, referencia: 50, refTexto: "50%" }));
+
+  // Fila 6: mapa de calor en miniatura, errores, ultimas partidas
+  const calorPts = r.mapa_de_calor || {};
+  const mapaTop = Object.keys(calorPts).filter((x) => mapas[x]).sort((a, b) => calorPts[b].length - calorPts[a].length)[0];
+  const miniCalor = h("a", { href: "#mapa", class: "calor-mini", "aria-label": "Abrir el mapa de calor" });
+  if (mapaTop) {
+    const p = mapas[mapaTop];
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 1000 1000");
+    for (const [x, y, lado] of calorPts[mapaTop]) {
+      const u = y * p.xm + p.xs, w = x * p.ym + p.ys;
+      if (u < 0 || u > 1 || w < 0 || w > 1) continue;
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", (u * 1000).toFixed(0)); c.setAttribute("cy", (w * 1000).toFixed(0)); c.setAttribute("r", "14");
+      c.setAttribute("fill", lado === "ataque" ? "var(--serie-2)" : "var(--serie-1)");
+      svg.append(c);
+    }
+    miniCalor.append(h("img", { src: p.imagen, alt: "", width: "400", height: "400" }), svg);
+  }
+  const cardCalor = tarjeta("c4", mapaTop ? `Dónde mueres en ${mapaTop}` : "Mapa de calor", ["#mapa", "Ver mapas"],
+    mapaTop ? miniCalor : h("p", {}, "Sin datos de posición."),
+    h("p", { class: "leyenda-mini" }, h("i", { class: "l-ataque" }), "Ataque ", h("i", { class: "l-defensa" }), "Defensa"));
+
+  const clips = (d.clips || {}).clips || [];
+  const errores = (d.clips || {}).errores_frecuentes || [];
+  const cardMuertes = tarjeta("c4", "Muertes analizadas", ["#muertes", "Ver muertes"],
+    errores.length ? barras(errores.slice(0, 4).map((e) => ({ nombre: erroresEs[e.error_principal] || e.error_principal, valor: e.n, texto: `${e.n}` })),
+      { maximo: Math.max(...errores.map((e) => e.n)) })
+      : h("div", { class: "vacio-mini" }, h("strong", {}, clips.length ? "Análisis pendiente" : "Todavía sin videos"),
+        h("p", {}, "Envía una partida grabada con Diamante+ Enviar y aquí verás tus errores más repetidos.")));
+
+  const partidas = ((d.partidas || {}).partidas || []).slice(0, 6);
+  const cardPartidas = tarjeta("c4", "Últimas partidas", ["#historial", "Ver historial"],
+    h("ul", { class: "ultimas" }, ...partidas.map((p) => h("li", {},
+      (agentes[p.agente] || {}).icono ? h("img", { src: agentes[p.agente].icono, alt: p.agente, width: "32", height: "32" }) : h("span", {}, p.agente),
+      h("span", { class: "u-mapa" }, p.mapa, h("small", {}, fechaCorta(p.dia_local))),
+      h("span", { class: `u-res ${p.gano === 1 ? "v" : p.gano === 0 ? "d" : "e"}` }, p.marcador),
+      h("span", { class: "u-kda" }, `${p.kills}/${p.muertes}/${p.asistencias}`)))));
+
+  poner(el, h("div", { class: "tablero" }, hero, kpis, cardDia, cardFoco, cardAntes, cardGrafica, cardPct, cardAg, cardMp, cardCalor, cardMuertes, cardPartidas));
+}
+
 export function pie(el, d, alSalir) {
   const m = d.meta || {};
   poner(el, 
@@ -402,13 +553,13 @@ export function pie(el, d, alSalir) {
 }
 
 export function dibujarTodo(d, alSalir) {
-  cabecera(document.getElementById("cabecera"), d);
+  barraRango(document.getElementById("barra-rango"), d);
+  inicio(document.getElementById("v-inicio"), d);
   antes(document.getElementById("antes"), d);
-  hoy(document.getElementById("hoy"), d);
-  tendencias(document.getElementById("tendencias"), d);
-  percentiles(document.getElementById("percentiles"), d);
   coach(document.getElementById("coach"), d);
   muertes(document.getElementById("muertes"), d);
+  tendencias(document.getElementById("tendencias"), d);
+  percentiles(document.getElementById("percentiles"), d);
   agentesMapas(document.getElementById("agentes-mapas"), d);
   calor(document.getElementById("calor"), d);
   historial(document.getElementById("historial"), d);

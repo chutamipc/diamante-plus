@@ -19,6 +19,22 @@ function mensajeAcceso(texto, detalle) {
   if (detalle) { caja.replaceChildren(...detalle); caja.hidden = false; } else { caja.hidden = true; }
 }
 
+// Navegacion entre vistas con el hash (#inicio, #coach, ...): una vista visible a la vez
+const vistas = ["inicio", "coach", "muertes", "stats", "mapa", "historial"];
+function mostrarVista() {
+  const pedida = location.hash.replace("#", "");
+  const vista = vistas.includes(pedida) ? pedida : "inicio";
+  document.querySelectorAll(".vista").forEach((v) => { v.hidden = v.dataset.vista !== vista; });
+  document.querySelectorAll("a[data-vista]").forEach((a) => {
+    if (a.dataset.vista === vista) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  window.scrollTo(0, 0);
+}
+function iniciarNavegacion() {
+  window.addEventListener("hashchange", mostrarVista);
+  mostrarVista();
+}
+
 function hayDatos(d) {
   return d && Object.values(d).some((x) => x && Object.keys(x).length);
 }
@@ -29,6 +45,7 @@ async function arrancarLocal() {
   if (!hayDatos(d)) { $("carga-texto").textContent = "No hay datos en docs/_local/."; return; }
   dibujarTodo(d, null);
   mostrar("app");
+  iniciarNavegacion();
 }
 
 async function arrancarFirebase() {
@@ -59,6 +76,7 @@ async function arrancarFirebase() {
       }
       dibujarTodo(d, () => salir());
       mostrar("app");
+      iniciarNavegacion();
     } catch (e) {
       const sinPermiso = e && (e.code === "permission-denied" || String(e.message || "").includes("permission"));
       mensajeAcceso(sinPermiso
