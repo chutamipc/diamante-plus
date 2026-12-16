@@ -5,15 +5,22 @@
 
 $ErrorActionPreference = "Stop"
 
-# Aceptar el certificado propio del cliente de Riot (solo para 127.0.0.1)
+# Aceptar el certificado propio del cliente de Riot SOLO en 127.0.0.1; el resto de conexiones se validan normal
 Add-Type @"
 using System.Net;
+using System.Net.Security;
 using System.Security.Cryptography.X509Certificates;
-public class ConfiarTodo : ICertificatePolicy {
-    public bool CheckValidationResult(ServicePoint sp, X509Certificate cert, WebRequest req, int problema) { return true; }
+public static class ValidacionLocal {
+    public static bool Validar(object remitente, X509Certificate cert, X509Chain cadena, SslPolicyErrors errores) {
+        if (errores == SslPolicyErrors.None) return true;
+        HttpWebRequest peticion = remitente as HttpWebRequest;
+        if (peticion != null && (peticion.RequestUri.Host == "127.0.0.1" || peticion.RequestUri.Host == "localhost")) return true;
+        return false;
+    }
+    public static void Activar() { ServicePointManager.ServerCertificateValidationCallback = Validar; }
 }
 "@
-[System.Net.ServicePointManager]::CertificatePolicy = New-Object ConfiarTodo
+[ValidacionLocal]::Activar()
 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
 
 try {
