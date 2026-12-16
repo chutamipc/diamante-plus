@@ -60,7 +60,7 @@ export function cabecera(el, d) {
     if (r === "Radiant") clases.push("meta");
     const info = rangos[r] || {};
     const li = h("li", { class: clases.join(" "), title: rangoEs(r) + (i === iPico ? " (tu pico)" : "") },
-      info.icono ? h("img", { src: info.icono, alt: "" }) : null, h("span", { class: "largo" }, rangoEs(r)), h("span", { class: "corto" }, corto(r)));
+      info.icono ? h("img", { src: info.icono, alt: "", width: "26", height: "26" }) : null, h("span", { class: "largo" }, rangoEs(r)), h("span", { class: "corto" }, corto(r)));
     if (i === iActual && rr !== null && rr !== undefined) li.append(h("div", { class: "rr", style: `width:${Math.max(0, Math.min(100, rr))}%` }));
     lista.append(li);
   });
@@ -152,7 +152,7 @@ export function tendencias(el, d) {
       graficaLinea({ titulo: "% de victorias del día", puntos: wr, formato: (v) => v.toFixed(0), referencia: 50, refTexto: "", limites: [0, 100] }),
     );
   };
-  poner(el, ...titulo("tendencias", "Tendencias", "Un punto por día jugado. Toca la gráfica para ver el detalle; la línea punteada es tu promedio histórico."),
+  poner(el, ...titulo("tendencias", "Tendencias", "Un punto por día jugado. Toca la gráfica para ver el detalle."),
     chips([["7", "7 días"], ["30", "30 días"], ["todo", "Todo"]], "30", dibujar), cont);
   dibujar("30");
 }
@@ -180,7 +180,7 @@ export function percentiles(el, d) {
     }));
     nota.textContent = `Contra ${t.n_poblacion} jugadores-partida (${nombrePob(pob).toLowerCase()}); tus números: ${t.periodo_jugador}. La raya gris es la mediana: a la derecha estás mejor que la mitad.`;
   };
-  poner(el, ...titulo("percentiles", "Percentiles", "Qué tan bien juegas comparado con los demás jugadores de tus propias partidas. 70 = mejor que el 70%."),
+  poner(el, ...titulo("percentiles", "Percentiles", "Contra los jugadores de tus propias partidas. 70 = mejor que el 70%."),
     chips(ordenadas.map((x) => [x, nombrePob(x)]), pob, (v) => { pob = v; dibujar(); }),
     chips([[0, "Último año"], [1, "Últimos 30 días"]], 0, (v) => { periodo = v; dibujar(); }),
     lista, nota,
@@ -193,15 +193,21 @@ export function percentiles(el, d) {
 export function coach(el, d) {
   const c = d.coach || {};
   if (!c.fortalezas) { poner(el, ...titulo("coach", "Coach"), vacio("Todavía no hay informe del coach.")); return; }
-  const tarjetas = (clase, items, campos) => h("ul", { class: `tarjetas ${clase}` }, ...items.map((x) =>
-    h("li", {}, h("strong", {}, x.titulo), ...campos.map(([k, etq]) => x[k] ? h("p", {}, etq ? h("b", {}, etq + " ") : null, x[k]) : null))));
-  poner(el, 
-    ...titulo("coach", "Coach", `Informe del ${fechaCorta(c.fecha)} con todas tus partidas guardadas. Cada punto lleva su dato.`),
-    h("div", { class: "coach" },
-      h("div", {}, h("h3", {}, "Lo que haces muy bien"), tarjetas("verde-borde", c.fortalezas || [], [["dato", ""], ["por_que_importa", "Por qué importa:"]])),
-      h("div", {}, h("h3", {}, "Lo que hay que corregir"), tarjetas("rojo-borde", c.debilidades || [], [["dato", ""], ["causa_probable", "Causa probable:"], ["consejo", "Qué hacer:"]]))),
+  // Tarjeta compacta: titulo + lo accionable a la vista; el dato y la causa quedan plegados
+  const tarjeta = (x, visible, etqVisible, plegados) => h("li", {},
+    h("strong", {}, x.titulo),
+    x[visible] ? h("p", { class: "accion" }, etqVisible ? h("b", {}, etqVisible + " ") : null, x[visible]) : null,
+    h("details", { class: "mas" }, h("summary", {}, "Ver el dato"),
+      ...plegados.map(([k, etq]) => x[k] ? h("p", {}, etq ? h("b", {}, etq + " ") : null, x[k]) : null)));
+  const lista = (clase, items, visible, etq, plegados) => h("ul", { class: `tarjetas ${clase}` }, ...items.map((x) => tarjeta(x, visible, etq, plegados)));
+  poner(el,
+    ...titulo("coach", "Coach", `Informe del ${fechaCorta(c.fecha)}. Cada punto tiene su dato: tócalo para verlo.`),
+    h("h3", {}, "Lo que hay que corregir"),
+    lista("rojo-borde", c.debilidades || [], "consejo", "Qué hacer:", [["dato", ""], ["causa_probable", "Causa probable:"]]),
+    h("h3", {}, "Lo que haces muy bien"),
+    lista("verde-borde", c.fortalezas || [], "por_que_importa", "", [["dato", ""]]),
     h("h3", {}, "Patrones que no se ven a simple vista"),
-    tarjetas("azul-borde", c.patrones_ocultos || [], [["dato", ""], ["que_hacer", "Qué hacer:"]]),
+    lista("azul-borde", c.patrones_ocultos || [], "que_hacer", "Qué hacer:", [["dato", ""]]),
     h("h3", {}, "Plan de 4 semanas"),
     h("ol", { class: "plan" }, ...(c.plan_4_semanas || []).map((s) => h("li", {}, h("strong", {}, s.foco),
       h("ul", {}, ...(s.ejercicios || []).map((e) => h("li", {}, e))), h("p", {}, "Cómo medir: ", s.como_medir)))),
@@ -214,7 +220,7 @@ export function muertes(el, d) {
   const datos = d.clips || {};
   const clips = (datos.clips || []).filter((c) => c.tipo === "muerte");
   const jugadas = (datos.clips || []).filter((c) => c.tipo === "jugada");
-  const base = titulo("muertes", "Muertes analizadas", "Cada muerte de tus videos, revisada por Gemini con los datos exactos de la partida.");
+  const base = titulo("muertes", "Muertes analizadas", "Cada muerte de tus videos, revisada por Gemini con los datos de la partida.");
   if (!clips.length && !jugadas.length) {
     poner(el, ...base, vacio(h("strong", {}, "Todavía no hay videos analizados. "),
       "Graba una partida completa con NVIDIA y envíala con Diamante+ Enviar: aquí aparecerá cada muerte con su error y qué hacer distinto."));
@@ -267,14 +273,17 @@ export function muertes(el, d) {
 }
 
 // ---------- Agentes y mapas ----------
-function tablaCombinada({ filas30, filasTotal, tracker, tituloCol, icono }) {
-  const nombres = [...new Set([...(tracker || []).map((t) => t[0]), ...filasTotal.map((f) => f.nombre)])];
+function tablaCombinada({ filas30, filasTotal, tracker, tituloCol, icono, minimo = 0 }) {
+  const todos = [...new Set([...(tracker || []).map((t) => t[0]), ...filasTotal.map((f) => f.nombre)])];
   const tr = Object.fromEntries((tracker || []).map((t) => [t[0], t]));
   const t30 = Object.fromEntries(filas30.map((f) => [f.nombre, f]));
   const tTot = Object.fromEntries(filasTotal.map((f) => [f.nombre, f]));
-  nombres.sort((a, b) => ((tr[b] || [])[1] || 0) - ((tr[a] || [])[1] || 0) || ((tTot[b] || {}).partidas || 0) - ((tTot[a] || {}).partidas || 0));
+  todos.sort((a, b) => ((tr[b] || [])[1] || 0) - ((tr[a] || [])[1] || 0) || ((tTot[b] || {}).partidas || 0) - ((tTot[a] || {}).partidas || 0));
+  const conMuestra = (n) => ((tr[n] || [])[1] || 0) >= minimo || ((tTot[n] || {}).partidas || 0) >= 5;
+  const nombres = todos.filter(conMuestra);
+  const ocultos = todos.filter((n) => !conMuestra(n));
   const celdaWr = (f) => f ? h("td", {}, pct(f.winrate, 0), f.partidas < 5 ? h("span", { class: "poca" }, ` (${f.partidas})`) : ` (${f.partidas})`) : h("td", {}, "—");
-  return h("div", { class: "tabla-env" }, h("table", {},
+  const tabla = h("div", { class: "tabla-env" }, h("table", {},
     h("thead", {},
       h("tr", { class: "grupo" }, h("th", {}, ""), h("th", { colspan: "2" }, "Tracker (toda tu historia)"), h("th", { colspan: "2" }, "Diamante+ 30 días"), h("th", {}, "Diamante+ total")),
       h("tr", {}, h("th", {}, tituloCol), h("th", {}, "% vic. (partidas)"), h("th", {}, "ACS / ADR"), h("th", {}, "% vic. (partidas)"), h("th", {}, "ADR"), h("th", {}, "% vic. (partidas)"))),
@@ -282,11 +291,13 @@ function tablaCombinada({ filas30, filasTotal, tracker, tituloCol, icono }) {
       const t = tr[n];
       const ic = icono ? icono(n) : null;
       return h("tr", {},
-        h("td", {}, h("span", { class: "ag" }, ic ? h("img", { src: ic, alt: "" }) : null, n)),
+        h("td", {}, h("span", { class: "ag" }, ic ? h("img", { src: ic, alt: "", width: "26", height: "26" }) : null, n)),
         t ? h("td", {}, pct(t[2], 1), ` (${t[1]})`) : h("td", {}, "—"),
         t ? h("td", {}, t.length > 5 ? `${num(t[5], 0)} / ${num(t[4], 0)}` : "—") : h("td", {}, "—"),
         celdaWr(t30[n]), h("td", {}, t30[n] ? num(t30[n].adr, 0) : "—"), celdaWr(tTot[n]));
     }))));
+  if (!ocultos.length) return tabla;
+  return h("div", {}, tabla, h("p", { class: "nota-pie" }, `Sin mostrar por pocas partidas: ${ocultos.join(", ")}.`));
 }
 
 export function agentesMapas(el, d) {
@@ -294,12 +305,12 @@ export function agentesMapas(el, d) {
   const tk = d.tracker || {};
   const mapasTracker = (tk.mapas || []).map((m) => [m[0], m[2], m[1]]);   // [nombre, partidas, wr]
   poner(el, 
-    ...titulo("agentes-mapas", "Agentes y mapas", "Tracker cuenta toda tu historia (miles de partidas); Diamante+ solo las que guarda HenrikDev. Entre paréntesis, cuántas partidas: con menos de 5 no saques conclusiones."),
+    ...titulo("agentes-mapas", "Agentes y mapas", "Tracker cuenta toda tu historia; Diamante+, las partidas que guarda HenrikDev. Entre paréntesis, cuántas partidas."),
     h("h3", {}, "Agentes"),
-    tablaCombinada({ filas30: (r.agentes || {})["30_dias"] || [], filasTotal: (r.agentes || {}).total || [], tracker: tk.agentes, tituloCol: "Agente",
+    tablaCombinada({ filas30: (r.agentes || {})["30_dias"] || [], filasTotal: (r.agentes || {}).total || [], tracker: tk.agentes, tituloCol: "Agente", minimo: 20,
       icono: (n) => (agentes[n] || {}).icono }),
     h("h3", {}, "Mapas"),
-    tablaCombinada({ filas30: (r.mapas || {})["30_dias"] || [], filasTotal: (r.mapas || {}).total || [], tracker: mapasTracker, tituloCol: "Mapa" }),
+    tablaCombinada({ filas30: (r.mapas || {})["30_dias"] || [], filasTotal: (r.mapas || {}).total || [], tracker: mapasTracker, tituloCol: "Mapa", minimo: 20 }),
     tk.fuente ? h("p", { class: "nota-pie" }, `Fuente Tracker: ${tk.fuente}.`) : null);
 }
 
@@ -307,7 +318,7 @@ export function agentesMapas(el, d) {
 export function calor(el, d) {
   const puntos = ((d.resumen || {}).mapa_de_calor) || {};
   const nombres = Object.keys(puntos).filter((n) => mapas[n]).sort((a, b) => puntos[b].length - puntos[a].length);
-  const base = titulo("calor", "Mapa de calor de tus muertes", "Dónde mueres en los últimos 30 días. Sirve para ver zonas donde caes una y otra vez.");
+  const base = titulo("calor", "Mapa de calor de tus muertes", "Dónde mueres en los últimos 30 días.");
   if (!nombres.length) { poner(el, ...base, vacio("Sin muertes con posición en los últimos 30 días.")); return; }
   const marco = h("div", { class: "calor-mapa" });
   const resumen = h("div", { class: "calor-leyenda" });
@@ -339,7 +350,13 @@ export function calor(el, d) {
       h("span", {}, h("i", { class: "l-ataque" }), `Ataque: ${ataque}`),
       h("span", {}, h("i", { class: "l-defensa" }), `Defensa: ${defensa}`),
       h("span", {}, h("i", { class: "l-primera" }), `Con borde: primera muerte de la ronda (${primeras})`),
-      h("p", { class: "nota-pie" }, `Posiciones aproximadas (fórmula de la comunidad, No verificado al detalle).${fuera ? ` ${fuera} punto(s) fuera del mapa descartados.` : ""}`));
+      h("p", { class: "nota-pie" }, `Posiciones aproximadas.${fuera ? ` ${fuera} punto(s) fuera del mapa descartados.` : ""}`),
+      h("h3", {}, "Todos los mapas (30 días)"),
+      h("table", { class: "mini" }, h("thead", {}, h("tr", {}, h("th", {}, "Mapa"), h("th", {}, "Muertes"), h("th", {}, "En ataque"), h("th", {}, "1.ª muerte"))),
+        h("tbody", {}, ...nombres.map((n) => {
+          const ps = puntos[n]; const at = ps.filter((x) => x[2] === "ataque").length; const pm = ps.filter((x) => x[3]).length;
+          return h("tr", { class: n === nombre ? "activo" : null }, h("td", {}, n), h("td", {}, ps.length), h("td", {}, `${Math.round((100 * at) / ps.length)}%`), h("td", {}, pm));
+        }))));
   };
   poner(el, ...base, chips(nombres.map((n) => [n, `${n} (${puntos[n].length})`]), nombres[0], dibujar),
     h("div", { class: "calor" }, marco, resumen));
@@ -357,7 +374,7 @@ export function historial(el, d) {
     return h("tr", {},
       h("td", {}, fechaCorta(p.dia_local)),
       h("td", { style: "text-align:left" }, p.mapa),
-      h("td", { style: "text-align:left" }, h("span", { class: "ag" }, (agentes[p.agente] || {}).icono ? h("img", { src: agentes[p.agente].icono, alt: "" }) : null, p.agente)),
+      h("td", { style: "text-align:left" }, h("span", { class: "ag" }, (agentes[p.agente] || {}).icono ? h("img", { src: agentes[p.agente].icono, alt: "", width: "26", height: "26" }) : null, p.agente)),
       h("td", { style: "text-align:left" }, h("span", { class: `res ${res[0]}` }, `${res[1]} ${p.marcador}`)),
       h("td", {}, `${p.kills}/${p.muertes}/${p.asistencias}`),
       h("td", {}, num(p.acs, 0)), h("td", {}, num(p.adr, 0)), h("td", {}, pct(p.hs_pct, 0)), h("td", {}, pct(p.kast_pct, 0)),

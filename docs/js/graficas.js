@@ -90,6 +90,33 @@ export function graficaLinea({ titulo, puntos, formato = (v) => v.toFixed(1), re
   capa.addEventListener("pointermove", mover);
   capa.addEventListener("pointerdown", mover);
   capa.addEventListener("pointerleave", salir);
+
+  // Teclado: Tab para entrar a la grafica, flechas para recorrer los puntos (WCAG 2.1.1)
+  let indice = validos.length - 1;
+  svg.setAttribute("tabindex", "0");
+  svg.setAttribute("aria-description", "Usa las flechas izquierda y derecha para recorrer los días");
+  const mostrarIndice = () => {
+    const p = validos[indice];
+    const r = svg.getBoundingClientRect();
+    const x = r.left + (px(indice) / W) * r.width, y = r.top + (py(p.y) / H) * r.height;
+    cruz.setAttribute("x1", px(indice)); cruz.setAttribute("x2", px(indice)); cruz.setAttribute("visibility", "visible");
+    marca.setAttribute("cx", px(indice)); marca.setAttribute("cy", py(p.y)); marca.setAttribute("visibility", "visible");
+    const nodos = [h("b", {}, `${titulo}: ${formato(p.y)}`), h("br"), document.createTextNode(p.x)];
+    if (p.extra) nodos.push(h("br"), document.createTextNode(p.extra));
+    mostrarTooltip(x, y, nodos);
+  };
+  svg.addEventListener("focus", mostrarIndice);
+  svg.addEventListener("blur", salir);
+  svg.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowLeft") indice = Math.max(0, indice - 1);
+    else if (ev.key === "ArrowRight") indice = Math.min(validos.length - 1, indice + 1);
+    else if (ev.key === "Home") indice = 0;
+    else if (ev.key === "End") indice = validos.length - 1;
+    else if (ev.key === "Escape") { salir(); return; }
+    else return;
+    ev.preventDefault();
+    mostrarIndice();
+  });
   caja.append(svg);
 
   // Tabla accesible
